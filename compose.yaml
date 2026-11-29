@@ -19,6 +19,9 @@ services:
     env_file:
       - path: .env
         required: false
+    environment:
+      # The host's zone, from .env (TZ there), else Europe/Berlin.
+      TZ: ${TZ:-Europe/Berlin}
     healthcheck:
       # Exec form: distroless has no shell.
       test: ["CMD", "/app/server", "-healthcheck"]
