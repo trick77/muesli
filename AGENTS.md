@@ -46,7 +46,7 @@ Canvas 2D. `backend/`: Go (ship kit), serves the embedded UI only (no database).
 - Dev: `npm run dev` in `ui/`; full server: `npm run build` in `ui/`, then `go run ./cmd/server` in `backend/`.
 - Gate: `make check` (= ship check; `make hooks` once per clone).
 - Commit subjects + PR titles: Go style `area: what` (`backend: …`, `ui: …`), gated by ship; release notes list them by area.
-- Fresh clone: `ship hooks` before the first push (check, conform and init install it too); without the pre-push hook a push skips the gate.
+- Fresh clone: `make hooks` before the first push (no Makefile: `go run github.com/trick77/ship@master hooks`; check, conform and init install it too); without the pre-push hook a push skips the gate.
 - Prod: `compose.yaml` pulls `ghcr.io/trick77/muesli` behind Traefik under a sub-path (StripPrefix, slash redirect).
   Hostname and path only in `.env` (`PUBLIC_FQDN`, `PUBLIC_PATH`), never in config, code or tests: examples use
   `example.com` and `/game`. The README's "Play it" link is the one exception (user asked for it). Every URL in the
