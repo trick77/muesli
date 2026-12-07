@@ -4,6 +4,7 @@ interface Hook {
   top: {
     name: string;
     session?: {
+      t: number;
       hits: number;
       prey: { pos: { x: number; y: number }; catchable: boolean; state: string; sub: string; r: number };
     };
@@ -36,30 +37,41 @@ async function start(page: Page) {
 
 test('a paw on the prey counts as a hit', async ({ page }) => {
   await start(page);
-  // wait for the prey out on the screen, then strike where it is
-  await page.waitForFunction(
+  // Wait for the prey out on the screen and strike where it is in the same callback: no frame can move it in between.
+  const struck = await page.waitForFunction(
     () => {
-      const p = (window as unknown as { __app: Hook }).__app.top.session?.prey;
-      return !!p && p.catchable && ['creep', 'freeze', 'edge'].includes(p.state);
+      const s = (window as unknown as { __app: Hook }).__app.top.session;
+      if (!s?.prey.catchable || !['creep', 'freeze', 'edge'].includes(s.prey.state)) return null;
+      const { x, y } = s.prey.pos;
+      const c = document.getElementById('screen')!;
+      for (const type of ['pointerdown', 'pointerup'])
+        c.dispatchEvent(new PointerEvent(type, { pointerId: 2, clientX: x, clientY: y, pointerType: 'touch', bubbles: true }));
+      // an object, so that a miss (0) ends the wait too instead of striking again
+      return { hits: s.hits };
     },
     null,
     { timeout: 45_000 },
   );
-  const p = await page.evaluate(() => (window as unknown as { __app: Hook }).__app.top.session!.prey.pos);
-  await pointer(page, 'down', 2, p.x, p.y);
-  await pointer(page, 'up', 2, p.x, p.y);
-  const hits = await page.evaluate(() => (window as unknown as { __app: Hook }).__app.top.session!.hits);
-  expect(hits).toBe(1);
+  expect(await struck.jsonValue()).toEqual({ hits: 1 });
 });
 
 test('two opposite spots held pause the hunt, one spot does not', async ({ page }) => {
   await start(page);
   const { width: w, height: h } = page.viewportSize()!;
   await pointer(page, 'down', 3, 0.12 * w, 0.12 * h);
-  await page.waitForTimeout(2000);
+  // The hold (1.5 s) counts game time, which lags the wall clock on a loaded machine. A pause ends the wait too.
+  const t0 = await page.evaluate(() => (window as unknown as { __app: Hook }).__app.top.session?.t ?? 0);
+  await page.waitForFunction(
+    (until) => {
+      const top = (window as unknown as { __app: Hook }).__app.top;
+      return top.name !== 'hunt' || top.session!.t > until;
+    },
+    t0 + 2,
+    { timeout: 30_000 },
+  );
   expect(await top(page)).toBe('hunt');
   await pointer(page, 'down', 4, 0.88 * w, 0.88 * h);
-  await expect.poll(() => top(page), { timeout: 4000 }).toBe('pause');
+  await expect.poll(() => top(page)).toBe('pause');
 });
 
 test('the service worker caches the page once and only the current build', async ({ page }) => {
@@ -74,7 +86,8 @@ test('the service worker caches the page once and only the current build', async
         return (await c.keys()).map((r) => new URL(r.url).pathname);
       }),
     )
-    .toContain('/');
+    // each response is stored on its own, in any order
+    .toEqual(expect.arrayContaining(['/', expect.stringContaining('/assets/')]));
   const paths = await page.evaluate(async () => {
     const c = await caches.open('muesli-v2');
     return (await c.keys()).map((r) => new URL(r.url).pathname + new URL(r.url).search);
