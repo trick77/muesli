@@ -16,6 +16,9 @@ export default defineConfig({
     include: ['tests/**/*.test.ts'],
     globals: true,
     setupFiles: ["./src/test/setup.ts"],
+    // Hang guards for a loaded machine, not speed checks.
+    testTimeout: 60_000,
+    hookTimeout: 60_000,
     coverage: {
       provider: 'v8',
       // lcov feeds ship's UI floor and patch gate, text-summary is for whoever reads the log.
