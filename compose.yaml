@@ -54,7 +54,7 @@ services:
       traefik.http.middlewares.muesli-compress.compress: "true"
       # No http router: the `web` entrypoint redirects to `websecure` for every host.
       com.centurylinklabs.watchtower.enable: "false"
-      diun.enable: "false"
+      ship.deploy: "true"
 
 networks:
   traefik:
