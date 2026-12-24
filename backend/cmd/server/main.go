@@ -64,12 +64,9 @@ func serve() error {
 	srv.ReadTimeout = 30 * time.Second
 	srv.WriteTimeout = 30 * time.Second
 
-	// Called once the port is bound.
-	srv.BaseContext = func(l net.Listener) context.Context {
-		slog.Info("started", "addr", l.Addr().String())
-		return context.Background()
-	}
-	err = httpx.Serve(ctx, srv, 10*time.Second)
+	err = httpx.ServeReady(ctx, srv, 10*time.Second, func(a net.Addr) {
+		slog.Info("started", "addr", a.String())
+	})
 	// Past the drain deadline Shutdown cut the remaining connections; the process still exits as asked.
 	if errors.Is(err, context.DeadlineExceeded) {
 		slog.Warn("shutdown deadline passed, open connections cut")
