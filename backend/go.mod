@@ -2,4 +2,4 @@ module github.com/trick77/muesli/backend
 
 go 1.27.0
 
-require github.com/trick77/ship/kit v0.26.0
+require github.com/trick77/ship/kit v0.26.2

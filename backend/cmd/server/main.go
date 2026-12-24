@@ -6,6 +6,7 @@ import (
 	"errors"
 	"flag"
 	"log/slog"
+	"net"
 	"os"
 	"time"
 	_ "time/tzdata" // the distroless image ships no zoneinfo; TZ from .env must load anyway
@@ -37,15 +38,19 @@ func main() {
 }
 
 func serve() error {
+	// First at the default level, so a bad config is logged in the same format.
+	if err := setupLogging(""); err != nil {
+		return err
+	}
 	e := env.New(os.Getenv)
 	logLevel := e.String("BACKEND_LOG_LEVEL", "info")
 	if err := e.Err(); err != nil {
 		return err
 	}
-	if _, err := logging.Setup(logging.Options{Level: logLevel}); err != nil {
+	if err := setupLogging(logLevel); err != nil {
 		return err
 	}
-	slog.Info("starting muesli", "version", version.String())
+	slog.Info("starting", "version", version.String())
 
 	ctx, stop := run.Context(context.Background())
 	defer stop()
@@ -59,12 +64,27 @@ func serve() error {
 	srv.ReadTimeout = 30 * time.Second
 	srv.WriteTimeout = 30 * time.Second
 
-	slog.Info("listening", "addr", addr)
+	// Called once the port is bound.
+	srv.BaseContext = func(l net.Listener) context.Context {
+		slog.Info("started", "addr", l.Addr().String())
+		return context.Background()
+	}
 	err = httpx.Serve(ctx, srv, 10*time.Second)
 	// Past the drain deadline Shutdown cut the remaining connections; the process still exits as asked.
 	if errors.Is(err, context.DeadlineExceeded) {
 		slog.Warn("shutdown deadline passed, open connections cut")
-		return nil
+		err = nil
 	}
+	if err != nil {
+		return err
+	}
+	slog.Info("stopped")
+	return nil
+}
+
+func setupLogging(level string) error {
+	_, err := logging.Setup(logging.Options{
+		Level: level, LevelVar: "BACKEND_LOG_LEVEL", Format: logging.ECS, Service: "muesli",
+	})
 	return err
 }
