@@ -16,7 +16,7 @@
     "e2e": "playwright test"
   },
   "devDependencies": {
-    "@playwright/test": "1.66.0",
+    "@playwright/test": "1.66.1",
     "@testing-library/jest-dom": "8.0.0",
     "@types/node": "26.6.12",
     "@vitest/coverage-v8": "5.1.2",
