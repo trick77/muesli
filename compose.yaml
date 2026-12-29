@@ -13,7 +13,7 @@ services:
     read_only: true
     cap_drop: [ALL]
     security_opt:
-      - no-new-privileges:true
+      - no-new-privileges=true
     # BACKEND_* from .env reach the container. Optional so the file still parses without one; the router's
     # PUBLIC_FQDN/PUBLIC_PATH checks stop compose anyway. path/required needs Docker Compose 2.24+.
     env_file:
